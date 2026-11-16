@@ -123,6 +123,22 @@ def _layout(G):
     return pos
 
 
+_LABEL_PREFIXES = ("gemini__skills__", "agents__skills__", "demos__skills__", "skills__")
+
+
+def _short_label(name: str) -> str:
+    """把 gemini__skills__vercel__SKILL 这类长名压成 vercel，图上才认得出是哪个技能。"""
+    s = str(name or "")
+    for p in _LABEL_PREFIXES:
+        if s.startswith(p):
+            s = s[len(p):]
+            break
+    for suf in ("__SKILL", "_SKILL", ".md"):
+        if s.endswith(suf):
+            s = s[: -len(suf)]
+    return s or str(name)
+
+
 def to_static_svg(graph: dict, path: str) -> str | None:
     """静态版：把 {nodes, edges} 渲染成 SVG 文件。缺 matplotlib/networkx 返回 None。"""
     try:
@@ -163,9 +179,10 @@ def to_static_svg(graph: dict, path: str) -> str | None:
     # 且默认会把文字压在节点圆点正中）——白底保证与连线重叠时仍可读
     for n in pos:
         nx_, ny_ = pos[n]
-        ax.text(nx_, ny_ + 0.055, G.nodes[n].get("name", "")[:14],
-                fontsize=7.5, color="#16202e", ha="center", va="bottom",
-                bbox=dict(facecolor="white", edgecolor="none", alpha=0.92, pad=0.6))
+        ax.text(nx_, ny_ + 0.075, _short_label(G.nodes[n].get("name", ""))[:18],
+                fontsize=9.5, color="#16202e",
+                ha="center", va="bottom",
+                bbox=dict(facecolor="white", edgecolor="none", alpha=0.95, pad=1.2))
     ax.set_axis_off()
     if pos:
         xs = [float(v[0]) for v in pos.values()]
