@@ -23,14 +23,6 @@ import streamlit as st
 from views import combo_view, demo_view
 from views.common import esc, extract_skill_zip
 
-_BOARD = [
-    ("13/13", "多技能组合场景 判断全对", "📊"),
-    ("107", "真实样本 检出 100% · 误报 2.0%", "🧪"),
-    ("0/268", "SCR-Bench 良性组合 零误报", "🎯"),
-    ("3/3", "CompoSkill 官方案例 3/3 一致", "✅"),
-]
-
-
 # ==========================================================
 # 入口
 # ==========================================================
@@ -128,15 +120,6 @@ def _dep_line(res: dict) -> str:
     if stt == "none":
         return "<span>技能未声明依赖</span>"
     return ""
-
-
-def _board() -> None:
-    for col, (v, label, icon) in zip(st.columns(4), _BOARD):
-        with col:
-            st.markdown(f"""<div class="metric-card"><div class="metric-icon">{icon}</div>
-            <div class="metric-value">{v}</div>
-            <div class="metric-label">{label}</div></div>""",
-                        unsafe_allow_html=True)
 
 
 # ==========================================================
@@ -463,10 +446,7 @@ def render() -> None:
                     '<div class="decision-meta"><span>上传技能包或点「用内置示例」</span></div>'
                     '</div>', unsafe_allow_html=True)
 
-    # ③ 数据看板
-    _board()
-
-    # ④ 标签页
+    # ③ 标签页
     t1, t2, t3, t4 = st.tabs(["总览", "关系图", "依赖漏洞", "合规对照"])
     with t1:
         _tab_overview(res)
