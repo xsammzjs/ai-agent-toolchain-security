@@ -41,6 +41,7 @@ NODE_TYPES = {
 EDGE_TYPES = {
     "依赖": {"weight": 1.0, "desc": "A 依赖 B（包管理关系）"},
     "调用": {"weight": 1.5, "desc": "A 在运行时调用 B（更危险）"},
+    "成链": {"weight": 2.0, "desc": "两个技能在同一条风险链上（紫→紫，组合风险的核心证据）"},
     "引用": {"weight": 0.5, "desc": "A 引用了 B 的内容但未执行"},
     "共用": {"weight": 0.8, "desc": "A 与 B 共用同一外部通道（如同一外带站）"},
 }
@@ -288,12 +289,27 @@ def build_graph(dep_list: Optional[list] = None,
     # ---------- 4. 攻击链边（跨资产的实际攻击路径） ----------
     if chain_result:
         for ch in chain_result.get("chains", []):
-            steps = ch.get("steps", [])
+            # 兼容两种链路结构：
+            #   attack_chain.analyze_attack_chains → 有 steps（能力级步骤）
+            #   combo_analysis.build_chains      → 只有 mal / other（技能对）
+            # 页面走的是后者；旧实现只认 steps，导致「成链」边根本没画出来。
+            steps = ch.get("steps") or []
+            if not steps and ch.get("mal") and ch.get("other"):
+                steps = [
+                    {"skill": ch["mal"], "cap_label": ch.get("mal_cap", ""),
+                     "line": ch.get("mal_line")},
+                    {"skill": ch["other"], "cap_label": ch.get("other_cap", ""),
+                     "line": ch.get("other_line")},
+                ]
             for i in range(len(steps) - 1):
                 a = skill_nodes.get(steps[i].get("skill", ""))
                 b = skill_nodes.get(steps[i + 1].get("skill", ""))
                 if a and b:
-                    _add_edge(a, b, "调用", {
+                    # 技能 → 技能的「成链」边：与「技能→依赖/凭据」的普通调用边
+                    # 严格区分。老师现场指出：关系图上紫球之间没有直连，
+                    # 看不出「组合」——根因就是这条边过去也叫「调用」，
+                    # 和别的边同色同粗，视觉上被淹没了。
+                    _add_edge(a, b, "成链", {
                         "chain_id": ch.get("chain_id"),
                         "chain_name": ch.get("chain_name"),
                         "severity": ch.get("severity"),

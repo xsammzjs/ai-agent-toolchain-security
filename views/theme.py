@@ -130,6 +130,14 @@ section[data-testid="stSidebar"] .block-container { padding-top: 1.4rem; }
     background: rgba(17, 24, 39, .035); border-radius: 8px; padding: 8px 12px;
 }
 
+.decision-advice {
+    margin-top: 10px; padding: 9px 12px; border-radius: 8px;
+    background: rgba(17, 24, 39, .035);
+    font-size: .86rem; line-height: 1.7; color: var(--text);
+}
+.decision-advice div { margin-bottom: 2px; }
+.decision-advice b { color: var(--accent); }
+
 /* ---------- 按钮 ---------- */
 .stButton > button {
     border-radius: 9px;

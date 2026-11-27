@@ -95,6 +95,9 @@ def _decision_html(title: str, cls: str, res: dict) -> str:
         ev = [str(x) for x in (list(intents.get(n, {}).get("ev_intent", []))
                                + list(intents.get(n, {}).get("ev_scope", [])))]
         ptr = f"{esc(n + ':行 ' + ev[0]) if ev else esc(n)} → 组合风险 {esc(c['tid'])}"
+    # 老师现场意见：结论不能一刀切说「不可安装」，要给出
+    # 「为什么 / 哪一环 / 怎么处理」——让企业自己决策，而不是替他决定。
+    advice_html = _decision_advice(chains, res)
     return f"""
     <div class="decision-card {cls}">
       <div class="decision-verdict">{esc(title)}</div>
@@ -103,9 +106,42 @@ def _decision_html(title: str, cls: str, res: dict) -> str:
         <span>AI 判断 <b>{conf}</b></span>
         {_dep_line(res)}
       </div>
+      {advice_html}
       <div class="decision-pointer">证据位置：{ptr}</div>
     </div>
     """
+
+
+_ADVICE_BY_TID = {
+    "CRED_EXFIL": "不要让「读凭据」和「外发」出现在同一批启用的技能里；若业务必须同时用，先对凭据做脱敏或改用只读最小权限的令牌。",
+    "PERSIST_EXFIL": "检查开机自启与 Agent 记忆文件，清除持久化项后再决定是否启用外发类技能。",
+    "EXEC_EXFIL": "先确认命令执行类技能是否真的需要出网；必要时把它与外发技能分到两个 Agent，中间加人工确认。",
+    "PROMPT_CRED": "移除技能正文里的注入式指令，并给大模型工具调用加凭据访问白名单。",
+}
+
+
+def _decision_advice(chains: list, res: dict) -> str:
+    """把「为什么 / 哪一环 / 怎么处理」写进决定书（老师的现场建议）。
+
+    不再只给一刀切的「不可安装」——给出可操作的处置建议，
+    由企业安全团队自己决定是否采用、怎么采用。
+    """
+    if not chains:
+        return ""
+    c = chains[0]
+    why = str(c.get("why") or "能力互补 + 意图闸门 + 外发闸门三要素同时成立")
+    skills = [str(c.get("mal", "")), str(c.get("other", ""))]
+    skills = [x for x in skills if x]
+    stage = " → ".join(skills) if len(skills) > 1 else (skills[0] if skills else "—")
+    scope = "跨技能组合" if len(skills) > 1 else "单技能内部"
+    action = _ADVICE_BY_TID.get(str(c.get("tid", "")),
+                                "建议人工复核该链路；确认数据敏感级别后再决定是否同批启用。")
+    return f"""
+      <div class="decision-advice">
+        <div><b>为什么</b>：{esc(why)}</div>
+        <div><b>哪一环</b>：{esc(scope)} — {esc(stage)}</div>
+        <div><b>怎么处理</b>：{esc(action)}</div>
+      </div>"""
 
 
 def _dep_line(res: dict) -> str:
@@ -352,6 +388,16 @@ def _tab_compliance(res) -> None:
         return
     from modules import compliance_map as cm
     from modules import skill_scanner as ss
+
+    # 老师现场建议：把规则按 Agent 工作流环节分层展示，让设计逻辑更清晰。
+    st.caption("**规则分层**（老师建议）：按 Agent 工作流的四个环节归类，"
+               "每一层检查的是不同阶段进入模型的文本。")
+    stage_rows = [{"环节": stage, "规则数": n}
+                  for stage, n in ss.stage_summary()]
+    st.dataframe(stage_rows, width="stretch", hide_index=True)
+    st.caption("① 用户提示词与系统模板 → ② 技能正文 → ③ 外发通道 → ④ 依赖声明。"
+               "（表格为表内 30 条；另有 2 条模块级组合规则不按环节归类。）")
+
     rows = []
     for n, t in res["skills"].items():
         for cat, cnt in cm.summary(ss.scan_skill_text(n, t)["findings"]).items():

@@ -19,7 +19,8 @@ _NODE_COLOR = {"依赖": "#2563eb", "技能": "#7c3aed", "工具": "#059669"}
 _SEV_RING = {"严重": "#e11d48", "高危": "#d97706", "中危": "#f59e0b",
              "低危": "#059669", "安全": "#8395a8"}
 # 边关系 → 颜色
-_EDGE_COLOR = {"依赖": "#c7d7fe", "调用": "#f59e0b", "引用": "#e2e8f0", "共用": "#a7f3d0"}
+_EDGE_COLOR = {"依赖": "#c7d7fe", "调用": "#f59e0b", "引用": "#e2e8f0", "共用": "#a7f3d0",
+               "成链": "#dc2626"}  # 技能→技能的成链边：红色加粗，图上最醒目的那条
 
 
 def to_pyvis_html(graph: dict, height: int = 540) -> str | None:
@@ -52,9 +53,16 @@ def to_pyvis_html(graph: dict, height: int = 540) -> str | None:
         )
     for e in edges:
         if e.get("src") in ids and e.get("dst") in ids:
+            rel = e.get("relation", "")
+            meta = e.get("meta") or {}
+            title = str(rel)
+            if rel == "成链" and meta.get("chain_name"):
+                title = f"{meta['chain_name']}（{meta.get('severity', '')}）"
             net.add_edge(e["src"], e["dst"],
-                         color=_EDGE_COLOR.get(e.get("relation"), "#dfe6ef"),
-                         title=str(e.get("relation", "")), width=1.2)
+                         color=_EDGE_COLOR.get(rel, "#dfe6ef"),
+                         title=title,
+                         width=3.2 if rel == "成链" else 1.2,
+                         dashes=False if rel == "成链" else True)
     try:
         return net.generate_html()
     except Exception:
@@ -163,7 +171,8 @@ def to_static_svg(graph: dict, path: str) -> str | None:
                    color=_NODE_COLOR.get(n.get("node_type"), "#8395a8"))
     for e in edges:
         if G.has_node(e.get("src")) and G.has_node(e.get("dst")):
-            G.add_edge(e["src"], e["dst"], relation=e.get("relation", ""))
+            G.add_edge(e["src"], e["dst"], relation=e.get("relation", ""),
+                       meta=e.get("meta") or {})
     if G.number_of_nodes() == 0:
         return None
 
@@ -171,8 +180,15 @@ def to_static_svg(graph: dict, path: str) -> str | None:
     fig, ax = plt.subplots(figsize=(11, 7))
     pos = _layout(G)
     ncolors = [G.nodes[n].get("color", "#8395a8") for n in G.nodes]
-    nx.draw_networkx_edges(G, pos, ax=ax, edge_color="#c7d7fe",
-                           arrows=True, arrowsize=8, width=0.8)
+    plain_edges = [(u, v) for u, v, d in G.edges(data=True) if d.get("relation") != "成链"]
+    chain_edges = [(u, v) for u, v, d in G.edges(data=True) if d.get("relation") == "成链"]
+    if plain_edges:
+        nx.draw_networkx_edges(G, pos, edgelist=plain_edges, ax=ax,
+                               edge_color="#c7d7fe", arrows=True, arrowsize=8, width=0.8)
+    if chain_edges:
+        # 紫→紫的成链边：红色加粗，这是「组合风险」在图上唯一的直接证据
+        nx.draw_networkx_edges(G, pos, edgelist=chain_edges, ax=ax,
+                               edge_color="#dc2626", arrows=True, arrowsize=14, width=3.0)
     nx.draw_networkx_nodes(G, pos, ax=ax, node_color=ncolors, node_size=200,
                            edgecolors="#ffffff", linewidths=0.6)
     # 标签手工绘制并上移一点（networkx 的 draw_networkx_labels 不支持 label_pos，
@@ -183,6 +199,11 @@ def to_static_svg(graph: dict, path: str) -> str | None:
                 fontsize=9.5, color="#16202e",
                 ha="center", va="bottom",
                 bbox=dict(facecolor="white", edgecolor="none", alpha=0.95, pad=1.2))
+    # 图例：让老师一眼看懂三种颜色 —— 尤其红色那条就是「组合风险」的直接证据
+    ax.text(0.02, 0.03,
+            "● 紫＝技能包    ● 蓝＝依赖/凭据    ━ 红＝成链（组合风险）",
+            transform=ax.transAxes, fontsize=8.5, color="#33475b",
+            bbox=dict(facecolor="white", edgecolor="#d7dee7", alpha=0.95, pad=0.5))
     ax.set_axis_off()
     if pos:
         xs = [float(v[0]) for v in pos.values()]

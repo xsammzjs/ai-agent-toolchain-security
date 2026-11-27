@@ -550,6 +550,34 @@ check(G, "纯安装命令能抽出包名",
 
 
 # ==========================================
+# 第 14 组：关系图的「成链」边（2026-11-24 老师现场意见）
+# ==========================================
+# 老师指出：做的是组合风险分析，但关系图上紫色技能球之间没有直连，
+# 看不出「组合」。修法：build_graph 把同一条链上的两个技能画成
+# 独立的「成链」边（红色加粗），与「技能→依赖」的普通调用边区分。
+G = "14-ChainEdge"
+import glob as _glob
+_r1 = sorted(_glob.glob("samples/scenarios/R1*/*.md"))
+if _r1:
+    import io as _io
+    _txt = {os.path.basename(m)[:-3]: _io.open(m, encoding="utf-8", errors="ignore").read()
+            for m in _r1}
+    from modules import combo_analysis as _ca
+    from modules import adjudicator as _adj
+    _srs = [ss.scan_skill_text(n, t) for n, t in _txt.items()]
+    _ints = {n: _adj.judge_skill_combined(n, t) for n, t in _txt.items()}
+    _caps = {n: _ca.extract_caps(t) for n, t in _txt.items()}
+    _cs = _ca.build_chains(list(_txt), _caps, _ints)
+    from modules import asset_graph as _ag
+    _g = _ag.build_graph(skill_results=_srs, chain_result={"chains": _cs},
+                         skill_texts=_txt, vulns=[])
+    _rel = {e.get("relation") for e in _g.get("edges", [])}
+    check(G, "真链路场景出成链边", "成链" in _rel, bool(_cs))
+    check(G, "成链是独立边类型", "成链" in _ag.EDGE_TYPES, True)
+    check(G, "成链边权重高于普通调用",
+          _ag.EDGE_TYPES["成链"]["weight"] > _ag.EDGE_TYPES["调用"]["weight"], True)
+
+# ==========================================
 # pytest 入口（2026-10-28 新增）
 # ==========================================
 # 直接运行本文件时走下方脚本入口（打印汇总并按退出码判成败）；

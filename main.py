@@ -45,6 +45,7 @@ with st.sidebar:
     st.divider()
     st.caption("💡 每条结论都能追溯到原文行号，当场可核验")
     st.caption("🔒 规则检测纯离线；AI 判断可选，命中缓存零调用")
+    st.caption("（缓存的是 AI 判断结果，同一技能不重复调用——省的是 token，不是加载时间）")
     st.divider()
     st.caption("上传技能包 → 一键体检 → 出安装决定")
     st.caption("断网时用首页底部的「离线演示」")
