@@ -52,7 +52,7 @@ def build_fixed_requirements(req_path: str | None, fix_map: dict,
                 else:
                     lines.append(line.rstrip("\n"))
     else:
-        lines.append("# 由 AI 技能组合风险体检站自动生成（已包含修复版本）")
+        lines.append("# 由 技能组合风险体检站自动生成（已包含修复版本）")
         for dep in dep_list:
             if dep.get("is_transitive"):
                 continue  # 间接依赖版本为推断值，不写入

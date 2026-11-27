@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """main.py —— 应用入口（单页应用）
 
-AI 技能组合风险体检站
+技能组合风险体检站
 ├── ★ 首页       views/overview.py   唯一入口：上传 → 一键体检 → 结论卡
 │                                    + 标签页（总览 / 关系图 / 依赖漏洞 / 合规对照）
 └── 离线演示     views/demo_view.py  首页底部「断网备用（离线演示）」展开区
@@ -18,7 +18,7 @@ from views.theme import inject as _inject_theme
 # 页面配置
 # ==========================================
 st.set_page_config(
-    page_title="AI 技能组合风险体检站",
+    page_title="技能组合风险体检站",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -36,7 +36,7 @@ with st.sidebar:
     st.markdown("""
     <div style="margin-bottom:4px;">
         <div style="font-size:1.05rem;font-weight:650;color:#111827;letter-spacing:-.2px;">
-            AI 技能组合风险体检站</div>
+            技能组合风险体检站</div>
         <div style="font-size:.72rem;color:#9aa3af;margin-top:3px;">
             技能组合风险 · 可核验 · 离线可复算</div>
     </div>
@@ -62,7 +62,7 @@ with st.sidebar:
 # ==========================================
 st.markdown("""
 <div class="app-head">
-    <div class="t">AI 技能组合风险体检站</div>
+    <div class="t">技能组合风险体检站</div>
     <div class="s">上传一个技能包 → <b>一键体检</b> → 直接给出「能不能装」的结论。<br>
     不只看单个技能有没有问题，更看多个技能<b>凑在一起</b>会不会出事。</div>
     <div class="chips">

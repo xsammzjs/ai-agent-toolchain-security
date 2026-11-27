@@ -29,7 +29,7 @@ def generate_docx_report(scan_result: dict, sbom_data: dict) -> str:
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     doc.add_paragraph(f'生成时间：{datetime.now().strftime("%Y-%m-%d %H:%M")}')
-    doc.add_paragraph(f'扫描工具：AI 技能组合风险体检站')
+    doc.add_paragraph(f'扫描工具：技能组合风险体检站')
     doc.add_paragraph('')
 
     # ===== 一、扫描摘要 =====
@@ -264,7 +264,7 @@ def generate_skill_report(skill_results: list, chain_result: dict | None = None,
     title = doc.add_heading('AI 技能安全评估报告', 0)
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     doc.add_paragraph(f'生成时间：{datetime.now().strftime("%Y-%m-%d %H:%M")}')
-    doc.add_paragraph('评估工具：AI 技能组合风险体检站')
+    doc.add_paragraph('评估工具：技能组合风险体检站')
     doc.add_paragraph(f'安装决定：{decision or "见正文"}')
 
     # 一、技能风险评分
